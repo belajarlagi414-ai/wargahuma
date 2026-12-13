@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>WargaHuma · Manajemen Lingkungan</title>
+  <meta name="description" content="WargaHuma — data warga, iuran, kegiatan, dan WA Blast lingkungan perumahan dalam satu aplikasi.">
+  <meta name="theme-color" content="#1E8C8A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="WargaHuma">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./ikon/ikon-192.png">
+  <link rel="apple-touch-icon" href="./ikon/ikon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="./css/style.css?v=1.0.0">
+  <script>try { if (localStorage.getItem('wh_tema') === 'gelap') document.documentElement.setAttribute('data-tema', 'gelap'); } catch (e) { }</script>
+</head>
+<body>
+  <div id="bilahMuat" class="bilah-muat" aria-hidden="true"></div>
+  <div id="layarMasuk" hidden></div>
+  <div id="layarVerif" hidden></div>
+  <div id="app" class="app" hidden>
+    <aside class="sidebar" aria-label="Menu utama">
+      <a class="logo" href="#/" style="text-decoration:none"><span class="logo-ik"><svg class="ik b" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-house"/></svg></span><div><b>WargaHuma</b><small>Manajemen Lingkungan</small></div></a>
+      <nav class="nav" id="nav"></nav>
+      <nav class="nav nav-bawah-side" id="navSekunder"></nav>
+    </aside>
+    <main class="badan">
+      <div id="pitaDemo" class="pita demo" hidden><svg class="ik" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><use href="#i-sparkles"/></svg><span><b>Mode demo</b> — data contoh di browser ini, tidak tersambung ke server.</span><span class="isi-kanan baris"><button class="tautan" onclick="Demo.reset()">Reset data</button><button class="tautan" onclick="App.keluarDemo()">Keluar demo</button></span></div>
+      <div id="pitaDarurat" class="pita demo" hidden><svg class="ik" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span>Anda masuk dengan <b>akses darurat</b>. Buat akun Admin Anda di <a href="#/pengaturan?tab=pengguna">Pengaturan → Pengguna</a>, lalu masuk memakai No. WA + PIN.</span></div>
+      <div id="pitaPutus" class="pita putus" hidden><svg class="ik" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><use href="#i-wifi-off"/></svg><span>Tidak terhubung ke server. Data yang tampil mungkin belum terbaru; perubahan tidak tersimpan sampai koneksi pulih.</span></div>
+      <header class="kepala">
+        <div style="min-width:0;flex:1"><div class="sapa" id="sapa"></div><h1 id="judulHal">WargaHuma</h1><p class="sub" id="subHal" hidden></p></div>
+        <div class="kepala-kanan">
+          <button class="btn-ik" id="tombolCari" data-aksi-shell="cari" aria-label="Cari warga"><svg class="ik" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><use href="#i-search"/></svg></button>
+          <button class="btn-ik" data-aksi-shell="notif" aria-label="Notifikasi"><svg class="ik" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><use href="#i-bell"/></svg><span class="titik" id="titikNotif" hidden></span></button>
+          <button class="profil" data-aksi-shell="profil" aria-label="Menu profil"><span id="profilAv" class="avatar"></span><div><b id="profilNama"></b><small id="profilPeran"></small></div></button>
+        </div>
+      </header>
+      <div id="isi"></div>
+    </main>
+    <nav class="navbawah" id="navBawah" aria-label="Navigasi bawah"></nav>
+    <button class="btn utama fab" id="fab" data-aksi-shell="catat" hidden><svg class="ik" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><use href="#i-credit-card"/></svg> Catat Bayar</button>
+  </div>
+  <noscript><p style="padding:24px;font-family:sans-serif">WargaHuma membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.</p></noscript>
+  <script src="./js/config.js?v=1.0.0"></script>
+  <script defer src="./js/ikon.js?v=1.0.0"></script>
+  <script defer src="./js/inti.js?v=1.0.0"></script>
+  <script defer src="./js/ui.js?v=1.0.0"></script>
+  <script defer src="./js/grafik.js?v=1.0.0"></script>
+  <script defer src="./js/alat.js?v=1.0.0"></script>
+  <script defer src="./js/hal-dashboard.js?v=1.0.0"></script>
+  <script defer src="./js/hal-warga.js?v=1.0.0"></script>
+  <script defer src="./js/hal-iuran.js?v=1.0.0"></script>
+  <script defer src="./js/hal-kas.js?v=1.0.0"></script>
+  <script defer src="./js/hal-kegiatan.js?v=1.0.0"></script>
+  <script defer src="./js/hal-blast.js?v=1.0.0"></script>
+  <script defer src="./js/hal-laporan.js?v=1.0.0"></script>
+  <script defer src="./js/hal-pengaturan.js?v=1.0.0"></script>
+  <script defer src="./js/hal-portal.js?v=1.0.0"></script>
+  <script defer src="./js/app.js?v=1.0.0"></script>
+</body>
+</html>
