@@ -413,3 +413,29 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .tumpuk { display: grid; gap: 12px; }
 .portal-sambut .label-k { color: var(--primer); }
 .portal-sambut h2 { font-size: 26px; font-weight: 700; margin: 8px 0; }
+
+/* ---------- v1.1: hasil baca AI pada bukti transfer ---------- */
+.ai-kotak { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--t-abu); }
+.ai-kotak.ai-ok { background: var(--t-sukses); } .ai-kotak.ai-cek { background: var(--t-oranye); } .ai-kotak.ai-bad { background: var(--t-merah); }
+.ai-kotak .chip { gap: 4px; }
+.ai-baca { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 18px 8px 6px; }
+.ai-baca h3 { margin: 6px 0 0; font-family: var(--f-judul); color: var(--judul); font-size: 19px; }
+.ai-baca p { margin: 0; max-width: 40ch; }
+.ai-ikon { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: var(--t-toska); color: var(--primer); }
+.ai-baca.ok .ai-ikon { background: var(--t-sukses); color: var(--sukses); } .ai-baca.tunggu .ai-ikon { background: var(--t-oranye); color: var(--peringatan); }
+.ai-baca.proses .ai-ikon { animation: ai-denyut 1.4s ease-in-out infinite; }
+@keyframes ai-denyut { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.92); opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { .ai-baca.proses .ai-ikon { animation: none; } }
+
+/* ---------- v1.1: komponen Penyedia AI (ai-setup.js) memakai token WargaHuma ---------- */
+.ais-wh, .modal .ais { --card: var(--kaca-kuat); --subtle: var(--t-abu); --ink: var(--judul); --ink-2: var(--teks-2); --line: var(--garis-2); --yellow: var(--primer); --yellow-soft: var(--t-toska);
+  --ok: var(--sukses); --ok-ink: var(--sukses); --ok-soft: var(--t-sukses); --bad-ink: var(--bahaya); --bad-soft: var(--t-merah); --warn-ink: var(--peringatan); --warn-soft: var(--t-oranye);
+  --blue-ink: var(--primer); --blue-soft: var(--t-toska); --r-card: var(--r-kartu); --sh1: var(--bayang-kartu); --track: var(--garis-2); font-family: var(--f-isi); }
+.ais .ais-btn, .ais .ais-select, .ais .ais-input { background-color: var(--isian); color: var(--judul); border-color: var(--garis-2); }
+.ais .ais-btn.gelap, .ais .ais-chip.gelap { background: var(--primer); border-color: var(--primer); color: #fff; }
+.ais .ais-btn.bahaya { background: var(--t-merah); color: var(--bahaya); border-color: transparent; }
+.ais .ais-nama { font-family: var(--f-judul); color: var(--judul); }
+.ais .ais-card { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.ais .ais-tautan { color: var(--primer); }
+:root[data-tema="gelap"] .ais .ais-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23b5c7c3' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+:root[data-tema="gelap"] .ais .ais-select option, :root[data-tema="gelap"] .ais .ais-select optgroup { background: #16302e; color: #e3f4f1; }

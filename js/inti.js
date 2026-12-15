@@ -5,6 +5,7 @@
  * Halaman TIDAK pernah memanggil fetch langsung: hanya Q() (baca) dan T() (tulis).
  * ===================================================================== */
 'use strict';
+var VERSI_FRONT = '1.1.0';   // versi berkas frontend (skrip yang dimuat belakangan memakai ?v= ini; config.js milik pemasang tidak perlu diubah)
 var CFG = window.CONFIG || {};
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -55,7 +56,8 @@ var BACA = {};
 function aksiBaca(daftar) { daftar.split(/\s+/).forEach(function (a) { if (a) BACA[a] = 1; }); }
 aksiBaca('auth.boot auth.badge auth.info sistem.ping dash.data warga.list warga.detail warga.persetujuan warga.dokumen iuran.tagihan iuran.tagihanKK iuran.antrean iuran.pembayaran ' +
   'iuran.bukti iuran.kwitansi iuran.tunggakan iuran.potonganList iuran.pratinjauTerbit kwitansi.cek kas.list kas.laporan kas.nota kegiatan.list kegiatan.detail kegiatan.foto ' +
-  'blast.template blast.pratinjau blast.riwayat blast.status info.pengumuman laporan.ringkas laporan.kehadiran pengguna.list audit.list atur.ambil data.ekspor migrasi.pindai');
+  'blast.template blast.pratinjau blast.riwayat blast.status info.pengumuman laporan.ringkas laporan.kehadiran pengguna.list audit.list atur.ambil data.ekspor migrasi.pindai ' +
+  'ai.list ai.katalog ai.model ai.uji');   // v1.1: Penyedia AI (ai.model/ai.uji memanggil API penyedia; aman diulang)
 var Muat = {
   n: 0, el: null,
   mulai: function () { if (!this.el) this.el = $('#bilahMuat'); this.n++; if (this.el) { this.el.className = 'bilah-muat'; void this.el.offsetWidth; this.el.className = 'bilah-muat jalan'; } },

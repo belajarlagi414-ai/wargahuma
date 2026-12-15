@@ -241,7 +241,7 @@ var Shell = {
     $('#app').classList.toggle('portal', warga);
     var utama = b.menu.filter(function (m) { return m !== 'pengaturan'; });
     $('#nav').innerHTML = utama.map(function (m) { return '<a href="#/' + m + '" data-m="' + m + '">' + ik(MENU[m][1]) + '<span>' + MENU[m][0] + '</span><b class="lencana" data-badge="' + m + '" hidden></b></a>'; }).join('');
-    $('#navSekunder').innerHTML = (b.menu.indexOf('pengaturan') >= 0 ? '<a href="#/pengaturan" data-m="pengaturan">' + ik('settings') + '<span>Pengaturan</span></a>' : '') +
+    $('#navSekunder').innerHTML = (b.menu.indexOf('pengaturan') >= 0 ? '<a href="#/pengaturan" data-m="pengaturan">' + ik('settings') + '<span>Pengaturan</span><b class="lencana" data-badge="pengaturan" hidden></b></a>' : '') +
       '<a href="#/masuk" data-aksi-shell="keluar">' + ik('log-out') + '<span>Keluar</span></a>';
     var bawah = warga ? b.menu.slice(0, 5) : ['dashboard', 'warga', 'iuran', 'kegiatan'].filter(function (m) { return b.menu.indexOf(m) >= 0; });
     $('#navBawah').innerHTML = bawah.map(function (m) { return '<a href="#/' + m + '" data-m="' + m + '">' + ik(MENU[m][1]) + '<span>' + (m === 'warga' ? 'Warga' : MENU[m][0]) + '</span><b class="lencana" data-badge="' + m + '" hidden></b></a>'; }).join('') +
@@ -263,9 +263,9 @@ var Shell = {
     document.title = judul + ' · WargaHuma';
   },
   badge: function () {
-    var b = Sesi.boot.badge || {}, peta = { iuran: b.verifikasi, warga: b.persetujuan, tagihan: b.tagihan, beranda: b.tagihan };
+    var b = Sesi.boot.badge || {}, peta = { iuran: b.verifikasi, warga: b.persetujuan, tagihan: b.tagihan, beranda: b.tagihan, pengaturan: b.resetPin };
     $$('[data-badge]').forEach(function (x) { var n = peta[x.getAttribute('data-badge')] || 0; x.hidden = !n; x.textContent = n; });
-    $('#titikNotif').hidden = !(b.verifikasi || b.persetujuan || b.tagihan || b.agenda);
+    $('#titikNotif').hidden = !(b.verifikasi || b.persetujuan || b.tagihan || b.agenda || b.resetPin);
   },
   notif: function (btn) {
     var b = Sesi.boot.badge || {}, it = [];
@@ -273,6 +273,7 @@ var Shell = {
     if (b.persetujuan) it.push(['#/warga?tab=persetujuan', 'contact', b.persetujuan + ' ajuan perubahan kontak warga']);
     if (b.tagihan) it.push(['#/tagihan', 'banknote', 'Anda punya ' + b.tagihan + ' tagihan belum dibayar']);
     if (b.agenda) it.push(['#/kegiatan', 'calendar-days', b.agenda + ' kegiatan dalam 3 hari ke depan']);
+    if (b.resetPin) it.push(['#/pengaturan?tab=pengguna', 'key-round', b.resetPin + ' pengguna minta reset PIN']);
     UI.bukaMenu(btn, '<div class="label-k" style="padding:8px 12px">Notifikasi</div>' + (it.length ? it.map(function (x) { return '<a class="notif-i" href="' + x[0] + '"><span class="meta"><span>' + ik(x[1]) + esc(x[2]) + '</span></span></a>'; }).join('') : '<div class="kosong kecil">Tidak ada notifikasi baru.</div>'));
   },
   profil: function (btn) {

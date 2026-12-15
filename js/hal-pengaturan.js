@@ -1,19 +1,36 @@
 /* hal-pengaturan.js — Pengaturan & Hak Akses (Admin): profil perumahan, pengguna & peran, data opsional,
-   iuran & pengingat, WhatsApp (token Fonnte tersamar), data & backup & migrasi, log audit. */
+   iuran & pengingat, WhatsApp (token Fonnte tersamar), Penyedia AI (v1.1), data & backup & migrasi, log audit. */
 'use strict';
 var Hal = window.Hal || {};
 Hal.atur = {
   TAB: [['profil', 'Profil Perumahan', 'building-2'], ['pengguna', 'Pengguna & Peran', 'user-cog'], ['opsional', 'Data Opsional', 'shield-check'], ['iuran', 'Iuran & Pengingat', 'receipt'],
-    ['wa', 'WhatsApp & Email', 'message-square-text'], ['data', 'Data & Backup', 'cloud-upload'], ['audit', 'Log Audit', 'history']],
+    ['wa', 'WhatsApp & Email', 'message-square-text'], ['ai', 'Penyedia AI', 'sparkles'], ['data', 'Data & Backup', 'cloud-upload'], ['audit', 'Log Audit', 'history']],
   simpan: function (btn, form, nilai) {
     return UI.sibuk(btn, T('atur.simpan', { nilai: nilai })).then(function (r) { UI.toast(r.diubah.length ? 'Pengaturan tersimpan' : 'Tidak ada perubahan', 'sukses'); return Sesi.muatBoot(); }).then(function () { Shell.bangun(); Router.muatUlang(); }, function (er) { UI.galat(er, form); });
   },
   yaTidak: function (o, kunci) { var n = {}; kunci.forEach(function (k) { n[k] = o[k] ? 'Ya' : 'Tidak'; }); return n; },
+  PIN_AWAL: '123456',
+  /** v1.1: akun baru & reset memakai PIN awal 123456 (tanpa WA). Tampilkan ringkasan akun untuk dibagikan. */
   tampilPin: function (judul, daftar) {
-    var m = UI.modal({ judul: judul, kelas: daftar.length > 1 ? 'lebar' : 'sempit', isi: '<div class="pita demo" style="margin-top:0">' + ik('triangle-alert') + '<span>PIN hanya tampil <b>sekali</b>. Catat atau unduh sekarang, lalu bagikan secara pribadi. Pengguna wajib mengganti PIN saat pertama masuk.</span></div>' +
-      '<div class="tbl-wrap" style="max-height:50vh;overflow:auto"><table class="tbl"><thead><tr><th>Nama</th><th>Rumah</th><th>No. WA</th><th>PIN awal</th></tr></thead><tbody>' + daftar.map(function (x) { return '<tr><td>' + esc(x.nama) + '</td><td>' + esc(x.rumah || '-') + '</td><td class="angka">' + esc(F.wa(x.wa)) + '</td><td><b class="tebal angka" style="font-size:18px;letter-spacing:.12em">' + esc(x.pin) + '</b></td></tr>'; }).join('') + '</tbody></table></div>',
-      kaki: '<button class="btn" data-aksi="xlsx">' + ik('file-spreadsheet', 'k') + ' Unduh Excel</button><button class="btn utama" data-aksi="__tutup">Sudah saya catat</button>', tutupLuar: false });
-    m.on('xlsx', function (b) { UI.sibuk(b, Alat.xlsx('PIN Awal Warga ' + F.hariIni(), [{ nama: 'PIN', kolom: ['Nama', 'Rumah', 'No WA', 'PIN awal'], baris: daftar.map(function (x) { return [x.nama, x.rumah || '', F.wa(x.wa), x.pin]; }) }])); });
+    var m = UI.modal({ judul: judul, kelas: daftar.length > 1 ? 'lebar' : 'sempit', isi: '<div class="pita info" style="margin-top:0">' + ik('key-round') + '<span>Masuk dengan No. WA dan <b>PIN awal ' + Hal.atur.PIN_AWAL + '</b>. Pengguna wajib membuat PIN baru saat pertama masuk. Minta pengguna segera masuk: sebelum PIN diganti, siapa pun yang tahu No. WA-nya bisa masuk.</span></div>' +
+      '<div class="tbl-wrap" style="max-height:50vh;overflow:auto"><table class="tbl"><thead><tr><th>Nama</th><th>Rumah</th><th>No. WA</th><th>PIN awal</th></tr></thead><tbody>' + daftar.map(function (x) { return '<tr><td>' + esc(x.nama) + '</td><td>' + esc(x.rumah || '-') + '</td><td class="angka">' + esc(F.wa(x.wa)) + '</td><td><b class="tebal angka" style="font-size:16px;letter-spacing:.1em">' + esc(x.pin) + '</b></td></tr>'; }).join('') + '</tbody></table></div>',
+      kaki: (daftar.length > 1 ? '<button class="btn" data-aksi="xlsx">' + ik('file-spreadsheet', 'k') + ' Unduh daftar akun</button>' : '') + '<button class="btn utama" data-aksi="__tutup">Selesai</button>' });
+    m.on('xlsx', function (b) { UI.sibuk(b, Alat.xlsx('Akun Warga ' + F.hariIni(), [{ nama: 'Akun', kolom: ['Nama', 'Rumah', 'No WA', 'PIN awal'], baris: daftar.map(function (x) { return [x.nama, x.rumah || '', F.wa(x.wa), x.pin]; }) }])); });
+  },
+  /** v1.1: komponen Penyedia AI (skill setup-ai-api) memakai API, toast, dialog, dan ikon WargaHuma. */
+  pasangAI: function (el) {
+    if (!el || !window.AiSetup) return;
+    var ikon = { naik: 'arrow-up', turun: 'arrow-down', uji: 'zap', ubah: 'pencil', hapus: 'trash-2', tambah: 'plus', muat: 'refresh-cw', tautan: 'external-link', info: 'info' };
+    AiSetup.pasang(el, {
+      api: function (aksi, data) {
+        return API.panggil(aksi, data || {}, { diam: /^ai\.(list|katalog|model)$/.test(aksi) })
+          .then(function (r) { return { success: true, data: r ? r.data : null, message: (r && r.pesan) || '' }; }, function (er) { return { success: false, message: (er && er.message) || 'Gagal.' }; });
+      },
+      toast: function (pesan, jenis) { UI.toast(pesan, jenis === 'ok' ? 'sukses' : jenis === 'bad' ? 'galat' : ''); },
+      konfirmasi: function (html, op) { op = op || {}; return UI.tanya(op.judul || 'Konfirmasi', html, { ok: op.ok || 'Ya', bahaya: op.bahaya ? 1 : 0 }); },
+      panel: function (o) { var m = UI.modal({ judul: o.judul, isi: o.isi, kaki: o.kaki }); return { el: m.el, tutup: function () { m.tutup(true); } }; },
+      ikon: function (n) { return ikon[n] ? ik(ikon[n], 'k') : ''; }
+    });
   },
   modalPengguna: function (u, wargaList) {
     u = u || { Peran: 'Bendahara', Aktif: true };
@@ -23,7 +40,8 @@ Hal.atur = {
       UI.isian({ k: 'Email', label: 'Email (cadangan notifikasi, opsional)', tipe: 'email', nilai: u.Email }) + '</div>' +
       '<div class="isian" data-f="Blok_Tanggung_Jawab" data-utk="Koordinator"><span class="lbl">Blok tanggung jawab</span><div class="baris">' + app.blok.map(function (b) { return '<label class="chip" style="cursor:pointer;padding:6px 12px"><input type="checkbox" data-multi name="Blok_Tanggung_Jawab" value="' + esc(b) + '"' + (String(u.Blok_Tanggung_Jawab || '').split(',').indexOf(b) >= 0 ? ' checked' : '') + '> Blok ' + esc(b) + '</label>'; }).join('') + '</div></div>' +
       '<div data-utk="Warga">' + Hal.iuran.pilihKK(wargaList, kkNow ? label(kkNow) : '') + '</div>' +
-      UI.isian({ k: 'Aktif', tipe: 'sakelar', label: 'Akun aktif', nilai: u.Aktif !== false }) + (u.ID_Pengguna ? '' : UI.isian({ k: 'kirimWA', tipe: 'sakelar', label: 'Kirim PIN awal lewat WhatsApp', bantuan: 'PIN juga ditampilkan sekali di layar ini', nilai: false })) + '</form>',
+      UI.isian({ k: 'Aktif', tipe: 'sakelar', label: 'Akun aktif', nilai: u.Aktif !== false }) + (u.ID_Pengguna ? '' : '<div class="pita info" style="margin:4px 0 0">' + ik('key-round') + '<span>Akun baru memakai <b>PIN awal ' + Hal.atur.PIN_AWAL + '</b>. Pengguna wajib menggantinya saat pertama masuk.</span></div>' +
+        UI.isian({ k: 'kirimWA', tipe: 'sakelar', label: 'Kirim info akun lewat WhatsApp (opsional)', bantuan: 'Tidak wajib. Bisa juga diberitahukan langsung.', nilai: false })) + '</form>',
       kaki: '<button class="btn" data-aksi="__tutup">Batal</button><button class="btn utama" data-aksi="simpan">Simpan</button>' });
     var atur = function () { var p = $('[name=Peran]', m.el).value; $$('[data-utk]', m.el).forEach(function (x) { x.hidden = x.getAttribute('data-utk') !== p; }); };
     $('[name=Peran]', m.el).addEventListener('change', atur); atur();
@@ -60,13 +78,13 @@ Router.daftar('pengaturan', {
           '<div class="kartu tanpa-p" style="box-shadow:none">' + UI.tabel({
             id: 'pengguna', data: users, satuan: 'pengguna', cari: function (u) { return u.Nama + ' ' + u.No_WA + ' ' + u.Peran; }, cariPh: 'Cari nama atau No. WA…',
             filter: [{ k: 'p', label: 'Semua peran', opsi: ['Admin', 'Bendahara', 'Koordinator', 'Warga'], cocok: function (u, v) { return u.Peran === v; } }],
-            kolom: [{ k: 'n', label: 'Nama', urut: function (u) { return u.Nama; }, html: function (u) { return '<b class="tebal">' + esc(u.Nama) + '</b>' + (u.terkunci ? ' <span class="chip belum">Terkunci</span>' : '') + (u.wajibGanti ? '<br><small class="redup">belum ganti PIN awal</small>' : u.Login_Terakhir ? '<br><small class="redup">masuk ' + esc(F.waktu(u.Login_Terakhir)) + '</small>' : ''); } },
+            kolom: [{ k: 'n', label: 'Nama', urut: function (u) { return u.Nama; }, html: function (u) { return '<b class="tebal">' + esc(u.Nama) + '</b>' + (u.terkunci ? ' <span class="chip belum">Terkunci</span>' : '') + (u.mintaReset ? ' <span class="chip menunggu" title="Diminta ' + esc(F.waktu(u.mintaReset)) + '">' + ik('key-round', 'k') + ' Minta reset PIN</span>' : '') + (u.wajibGanti ? '<br><small class="redup">belum ganti PIN awal</small>' : u.Login_Terakhir ? '<br><small class="redup">masuk ' + esc(F.waktu(u.Login_Terakhir)) + '</small>' : ''); } },
               { k: 'wa', label: 'No. WA', html: function (u) { return '<span class="angka">' + esc(F.wa(u.No_WA)) + '</span>'; } },
               { k: 'p', label: 'Peran', html: function (u) { return '<span class="chip ' + { Admin: 'toska', Bendahara: 'oranye', Koordinator: 'ungu', Warga: '' }[u.Peran] + '">' + esc(u.Peran) + '</span>'; } },
               { k: 'b', label: 'Blok tanggung jawab', html: function (u) { return esc(u.Peran === 'Koordinator' ? 'Blok ' + u.Blok_Tanggung_Jawab.split(',').join(' & ') : u.Peran === 'Warga' ? u.rumah : 'Semua blok'); } },
               { k: 'a', label: 'Aktif', html: function (u) { return '<span class="sakelar"><input type="checkbox" data-aktif="' + esc(u.ID_Pengguna) + '"' + (u.Aktif ? ' checked' : '') + ' aria-label="Aktif"><span></span></span>'; } },
               { k: 'x', label: 'Aksi', kanan: 1, html: function (u) { return '<span class="baris" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn kecil" data-aksi="resetPin" data-id="' + esc(u.ID_Pengguna) + '">' + ik('key-round', 'k') + ' Reset PIN</button><button class="btn-ik" data-aksi="ubahUser" data-id="' + esc(u.ID_Pengguna) + '" aria-label="Ubah">' + ik('pencil', 'k') + '</button></span>'; } }],
-            kartu: function (u) { return '<span class="isi"><b>' + esc(u.Nama) + '</b><small class="redup">' + esc(u.Peran + ' · ' + F.wa(u.No_WA)) + '</small></span><span class="kanan"><button class="btn kecil" data-aksi="resetPin" data-id="' + esc(u.ID_Pengguna) + '">Reset PIN</button></span>'; },
+            kartu: function (u) { return '<span class="isi"><b>' + esc(u.Nama) + '</b>' + (u.mintaReset ? ' <span class="chip menunggu">Minta reset PIN</span>' : '') + '<small class="redup">' + esc(u.Peran + ' · ' + F.wa(u.No_WA)) + '</small></span><span class="kanan"><button class="btn kecil" data-aksi="resetPin" data-id="' + esc(u.ID_Pengguna) + '">Reset PIN</button></span>'; },
             klik: function (u) { Hal.atur.modalPengguna(users.filter(function (x) { return x.ID_Pengguna === u.ID_Pengguna; })[0], warga); }
           }) + '</div>';
         ctx.aksi({
@@ -74,12 +92,13 @@ Router.daftar('pengaturan', {
           ubahUser: function (t) { Hal.atur.modalPengguna(users.filter(function (x) { return x.ID_Pengguna === t.getAttribute('data-id'); })[0], warga); },
           resetPin: function (t) {
             var u = users.filter(function (x) { return x.ID_Pengguna === t.getAttribute('data-id'); })[0];
-            var m = UI.modal({ judul: 'Reset PIN ' + u.Nama, kelas: 'sempit', isi: '<p style="margin-top:0">PIN baru acak akan dibuat dan semua sesi pengguna ini berakhir.</p>' + UI.isian({ k: 'kirimWA', tipe: 'sakelar', label: 'Kirim PIN baru lewat WhatsApp', nilai: true }), kaki: '<button class="btn" data-aksi="__tutup">Batal</button><button class="btn utama" data-aksi="ok">Reset PIN</button>' });
-            m.on('ok', function (b) { UI.sibuk(b, T('pengguna.resetPin', { id: u.ID_Pengguna, kirimWA: $('[name=kirimWA]', m.el).checked })).then(function (r) { m.tutup(true); Hal.atur.tampilPin('PIN baru', [{ nama: r.nama, wa: r.wa, pin: r.pin }]); }, UI.galat); });
+            var m = UI.modal({ judul: 'Reset PIN ' + u.Nama, kelas: 'sempit', isi: (u.mintaReset ? '<div class="pita info" style="margin-top:0">' + ik('key-round') + '<span>Pengguna ini meminta reset PIN pada ' + esc(F.waktu(u.mintaReset)) + '.</span></div>' : '') +
+              '<p style="margin-top:0">PIN dikembalikan ke <b>PIN awal ' + Hal.atur.PIN_AWAL + '</b> dan semua sesi pengguna ini berakhir. Saat masuk, pengguna wajib membuat PIN baru.</p>' + UI.isian({ k: 'kirimWA', tipe: 'sakelar', label: 'Kirim pemberitahuan lewat WhatsApp (opsional)', nilai: false }), kaki: '<button class="btn" data-aksi="__tutup">Batal</button><button class="btn utama" data-aksi="ok">Reset PIN</button>' });
+            m.on('ok', function (b) { UI.sibuk(b, T('pengguna.resetPin', { id: u.ID_Pengguna, kirimWA: $('[name=kirimWA]', m.el).checked })).then(function (r) { m.tutup(true); Router.muatUlang(); Hal.atur.tampilPin('PIN direset', [{ nama: r.nama, wa: r.wa, pin: r.pin }]); }, UI.galat); });
           },
           massal: function () {
             var m = UI.modal({ judul: 'Buat Akun Warga Massal', kelas: 'sempit', isi: '<p style="margin-top:0">Membuat akun untuk KK aktif yang belum punya akun (login dengan No. WA KK). Sarannya bertahap per blok.</p>' +
-              UI.isian({ k: 'blok', label: 'Blok', tipe: 'select', opsi: [{ v: 'Semua', l: 'Semua blok' }].concat(app.blok.map(function (b) { return { v: b, l: 'Blok ' + b }; })) }) + UI.isian({ k: 'kirimWA', tipe: 'sakelar', label: 'Kirim PIN awal lewat WhatsApp', bantuan: 'Dikirim bertahap lewat antrean WA', nilai: true }),
+              UI.isian({ k: 'blok', label: 'Blok', tipe: 'select', opsi: [{ v: 'Semua', l: 'Semua blok' }].concat(app.blok.map(function (b) { return { v: b, l: 'Blok ' + b }; })) }) + '<p class="redup kecil" style="margin:0 0 10px">Semua akun memakai PIN awal ' + Hal.atur.PIN_AWAL + ' dan wajib diganti saat pertama masuk.</p>' + UI.isian({ k: 'kirimWA', tipe: 'sakelar', label: 'Kirim info akun lewat WhatsApp (opsional)', bantuan: 'Dikirim bertahap lewat antrean WA', nilai: false }),
               kaki: '<button class="btn" data-aksi="__tutup">Batal</button><button class="btn utama" data-aksi="ok">Buat akun</button>' });
             m.on('ok', function (b) { var d = UI.bacaForm(m.el); UI.sibuk(b, T('pengguna.buatMassal', d)).then(function (r) { m.tutup(true); Router.muatUlang(); if (r.dibuat.length) Hal.atur.tampilPin(r.dibuat.length + ' akun warga dibuat', r.dibuat); else UI.toast(r.pesan || 'Tidak ada akun baru', 'sukses'); }, UI.galat); });
           }
@@ -125,6 +144,13 @@ Router.daftar('pengaturan', {
           '<p class="redup kecil" style="margin:0">Mengedit langsung di Google Sheets? Tekan "Segarkan data dari Sheets" agar aplikasi membaca ulang (cache otomatis kedaluwarsa ±1 jam).</p>' +
           '<div class="kartu padat"><div class="kartu-h"><div><h3 style="font-size:16px">Migrasi dari spreadsheet lama</h3><div class="sub">Salin data dari WargaHub/WargaHuma versi sebelumnya. Spreadsheet lama hanya dibaca. Aman diulang (data ganda dilewati).</div></div></div>' +
           '<div class="baris">' + UI.isian({ k: 'sumber', ph: 'Tempel URL atau ID spreadsheet lama', gaya: 'flex:1;min-width:240px' }) + '<button class="btn utama" data-aksi="pindai">' + ik('search') + ' Pindai</button></div><div data-migrasi style="margin-top:12px"></div></div></div>';
+      } else if (tab === 'ai') {
+        isi = '<div class="kartu-h"><div><h3>Penyedia AI</h3><div class="sub">AI membaca foto bukti transfer yang diunggah warga. Kunci API disimpan di Script Properties server dan hanya tampil tersamar.</div></div></div>' +
+          '<form class="tumpuk" data-form style="margin-bottom:22px"><div class="kartu padat">' + UI.isian({ k: 'AI_BACA_BUKTI', tipe: 'sakelar', label: 'Baca bukti transfer dengan AI', bantuan: 'Setiap bukti yang diunggah langsung dibaca: nominal, tanggal, rekening tujuan, dan no. referensi. Bukti yang terlewat dibaca pemicu tiap 5 menit.', nilai: s.AI_BACA_BUKTI === 'Ya' }) + '</div>' +
+          '<div class="kartu padat">' + UI.isian({ k: 'AI_LUNAS_OTOMATIS', tipe: 'sakelar', label: 'Lunas otomatis bila hasil AI cocok', bantuan: 'Syarat semua: transfer berhasil · nominal ≥ total tagihan · tanggal paling lama 7 hari sebelum diunggah · tujuan = rekening perumahan · foto & no. referensi belum pernah dipakai · keyakinan AI ≥ 75%. Bila ada yang tidak cocok, bukti tetap menunggu Bendahara dengan catatan AI.', nilai: s.AI_LUNAS_OTOMATIS === 'Ya' }) + '</div>' +
+          (s.REKENING ? '' : '<div class="pita demo" style="margin:0">' + ik('triangle-alert') + '<span>Isi <b>Info rekening pembayaran</b> di <a href="#/pengaturan?tab=profil">Profil Perumahan</a> agar AI bisa mencocokkan rekening tujuan. Tanpa itu, semua bukti tetap diperiksa Bendahara.</span></div>') +
+          '<div class="baris" style="justify-content:flex-end"><button type="button" class="btn utama" data-aksi="simpanSakelar" data-k="AI_BACA_BUKTI,AI_LUNAS_OTOMATIS">' + ik('check') + ' Simpan</button></div></form>' +
+          '<div data-ai-setup class="ais-wh"></div>';
       } else if (tab === 'audit') {
         isi = '<div class="kartu-h"><div><h3>Log Audit</h3><div class="sub">800 aktivitas terakhir. NIK dan PIN tidak pernah dicatat.</div></div></div><div class="kartu tanpa-p" style="box-shadow:none">' + UI.tabel({
           id: 'audit', data: h[1], satuan: 'aktivitas', perHal: 20, cari: function (r) { return r.Pengguna + ' ' + r.Aksi + ' ' + r.Sheet + ' ' + r.ID_Data + ' ' + r.Ringkasan; }, cariPh: 'Cari pengguna, aksi, data…',
@@ -136,6 +162,7 @@ Router.daftar('pengaturan', {
       }
       ctx.el.innerHTML = '<div class="kartu" style="padding:24px"><div class="grid" style="grid-template-columns:240px minmax(0,1fr);gap:28px" data-pengaturan>' + nav + '<div style="min-width:0">' + isi + '</div></div></div>' +
         '<style>@media(max-width:900px){[data-pengaturan]{grid-template-columns:minmax(0,1fr)!important}[data-pengaturan] nav{display:flex!important;overflow-x:auto;gap:6px}[data-pengaturan] nav .tab{flex:none}}</style>';
+      if (tab === 'ai') Hal.atur.pasangAI($('[data-ai-setup]', ctx.el));
       ctx.aksi(Object.assign({
         simpanForm: function (b) { var f = $('[data-form]', ctx.el); Hal.atur.simpan(b, f, UI.bacaForm(f)); },
         simpanSakelar: function (b) {

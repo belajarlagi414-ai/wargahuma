@@ -51,7 +51,8 @@ var Demo = (function () {
     remove: function (t, id) { var i = indeks(t)[id]; if (i !== undefined) { tabel(t).splice(i, 1); idx[t] = null; } },
     tambah: function (t, rows) { var a = tabel(t); rows.forEach(function (r) { a.push(r); }); if (a.length > 3000) a.splice(0, a.length - 3000); }
   };
-  var gambarKosong = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420"><rect width="100%" height="100%" fill="#dff2ee"/><text x="50%" y="50%" font-family="sans-serif" font-size="22" fill="#1E8C8A" text-anchor="middle">Foto contoh (mode demo)</text></svg>');
+  var gambarContoh = function (teks) { return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420"><rect width="100%" height="100%" fill="#dff2ee"/><text x="50%" y="50%" font-family="sans-serif" font-size="22" fill="#1E8C8A" text-anchor="middle">' + teks + '</text></svg>'))); };
+  var gambarKosong = gambarContoh('Foto contoh (mode demo)');
   var prosesAntre = function (maks, blast) {
     var now = CC.env.now(), w = CC.waktu(now), n = 0, s = CC.setelan(), per = {};
     DBX.all('Antrean_Blast').forEach(function (r) {
@@ -84,7 +85,7 @@ var Demo = (function () {
     delProp: function (k) { delete db.props[k]; },
     lock: function (fn) { var cad = JSON.stringify(db.tabel), pc = JSON.stringify(db.props); try { var r = fn(); simpan(); return r; } catch (e) { db.tabel = JSON.parse(cad); db.props = JSON.parse(pc); idx = {}; throw e; } },
     simpanBerkas: function (dataUrl, jenis, nama) { if (!/^data:/.test(dataUrl || '')) throw CC.galat('VALIDATION', 'Berkas tidak terbaca.'); var id = 'demo-' + acak(10); berkas[id] = dataUrl; return { id: id, url: 'demo://' + id, nama: nama, folderUrl: '' }; },
-    bacaBerkas: function (v) { var id = String(v || '').replace('demo://', ''); return berkas[id] || gambarKosong; },
+    bacaBerkas: function (v) { var id = String(v || '').replace('demo://', ''); return berkas[id] || (/^bukti-/.test(id) ? gambarContoh('Foto contoh bukti transfer · ' + id.slice(6)) : gambarKosong); },
     hapusBerkas: function (v) { delete berkas[String(v || '').replace('demo://', '')]; },
     urlThumb: function (id) { return berkas[id] || gambarKosong; },
     antreAda: function (segera) { if (segera) nq++; },
@@ -92,8 +93,42 @@ var Demo = (function () {
     infoSistem: function () { return { spreadsheet: '#/pengaturan?tab=data', folder: '', pemicu: ['pemicuAntrean (simulasi)', 'pemicuHarian (simulasi)'], waHariIni: CC.num(db.props['WA_HARI_' + CC.tgl(new Date()).replace(/-/g, '')]), kuotaEmail: 100, zonaWaktu: Intl.DateTimeFormat().resolvedOptions().timeZone, versi: CC.APP_VERSION + ' (demo)' }; },
     backup: function () { return { nama: 'Backup demo ' + CC.waktu(new Date()), url: '#' }; },
     bersihkanCache: function () { },
-    migrasi: function () { throw CC.galat('VALIDATION', 'Migrasi spreadsheet hanya tersedia saat tersambung ke server Google Apps Script.'); }
+    migrasi: function () { throw CC.galat('VALIDATION', 'Migrasi spreadsheet hanya tersedia saat tersambung ke server Google Apps Script.'); },
+    /* v1.1: mode demo TIDAK memanggil penyedia AI. Pembacaan bukti disimulasikan dari data pembayaran dan ditandai "Simulasi demo". */
+    aiSiap: function () { return aiDemo().some(function (p) { return p.aktif && p.punyaKunci; }); },
+    ai: function (prompt, opsi) {
+      var x = (opsi && opsi.simulasi) || {}, rek = String(x.rekening || '').match(/\d[\d\s.-]{4,}\d/), d = new Date();
+      return { data: { jenis: 'bukti_transfer', status: 'berhasil', nominal: x.nominal || 0, tanggal: x.tanggal || CC.tgl(d), jam: CC.dua(d.getHours()) + ':' + CC.dua(d.getMinutes()), bank_pengirim: 'BRI',
+        nama_pengirim: '', bank_tujuan: 'BCA', rekening_tujuan: rek ? rek[0].replace(/\D/g, '') : '', nama_penerima: 'Kas Huma Langu Estate', no_referensi: 'DEMO' + acak(10, '0123456789'), keyakinan: 0.93, catatan: '' },
+        penyedia: 'Simulasi demo', model: 'tanpa AI', ms: 1200 };
+    }
   };
+
+  /* ---------- v1.1: Penyedia AI di mode demo (kunci yang ditempel TIDAK disimpan) ---------- */
+  function aiDemo() {
+    if (!db.props.AI_DEMO) db.props.AI_DEMO = JSON.stringify(CC.AI_URUTAN_PRESET.map(function (k, i) { var p = CC.AI_PRESET[k];
+      return { id: 'AI-00' + (i + 1), penyedia: p.penyedia, model: p.model[0].id, urutan: i + 1, aktif: true, jenis: p.jenis, endpoint: p.endpoint, preset: k, batas: p.batas, punyaKunci: i === 0, kunci: i === 0 ? 'demo••••••••kunci' : '' }; }));
+    return JSON.parse(db.props.AI_DEMO);
+  }
+  function aiDemoSimpan(l) { db.props.AI_DEMO = JSON.stringify(l); simpan(); }
+  (function () {
+    var r = function (nama, fn, tulis) { CC.aksi(nama, ['Admin'], function (ctx, p) { var x = fn(p || {}); return { data: x.data === undefined ? null : x.data, pesan: x.pesan || '' }; }, { tulis: !!tulis }); };
+    var cari = function (l, id) { var x = l.filter(function (p) { return p.id === id; })[0]; if (!x) throw CC.galat('VALIDATION', 'Penyedia tidak ditemukan.'); return x; };
+    r('ai.list', function () { return { data: aiDemo().map(function (p) { return Object.assign({ hariIni: 0, berhasil: 0, gagal: 0, rataMs: 0, errTerakhir: '', dingin: false, kunciUrl: (CC.AI_PRESET[p.preset] || {}).kunciUrl || '' }, p); }) }; });
+    r('ai.katalog', function () { return { data: { kebutuhan: 'gambar', urutan: CC.AI_URUTAN_PRESET, preset: CC.AI_PRESET } }; });
+    r('ai.model', function (p) { var x = cari(aiDemo(), p.id); return { data: { id: x.id, penyedia: x.penyedia, model: x.model, kebutuhan: 'gambar', rekomendasi: (CC.AI_PRESET[x.preset] || { model: [] }).model, langsung: null, diambil: '', galat: (p.muat || p.segar) ? 'Mode demo: daftar lengkap model hanya dimuat saat tersambung ke server' : '' } }; });
+    r('ai.uji', function (p) { var x = cari(aiDemo(), p.id); if (!x.punyaKunci) throw CC.galat('VALIDATION', 'Kunci API belum diisi.'); return { data: { ms: 640, model: x.model }, pesan: x.penyedia + ' · ' + x.model + ' tersambung (simulasi mode demo).' }; });
+    r('ai.kunci', function (p) { var l = aiDemo(), x = cari(l, p.id), hapus = p.nilai === '__HAPUS__'; if (!hapus && (!p.nilai || /\s/.test(p.nilai))) throw CC.galat('VALIDATION', 'Format kunci API tidak valid (tanpa spasi).');
+      x.punyaKunci = !hapus; x.kunci = hapus ? '' : 'demo••••••••kunci'; aiDemoSimpan(l); return { data: { id: x.id, ada: x.punyaKunci, samar: x.kunci }, pesan: hapus ? 'Kunci dihapus.' : 'Mode demo: kunci tidak disimpan, hanya ditandai terisi.' }; }, true);
+    r('ai.simpan', function (p) { var l = aiDemo();
+      if (p.urutanIds) { l.sort(function (a, b) { return p.urutanIds.indexOf(a.id) - p.urutanIds.indexOf(b.id); }); l.forEach(function (x, i) { x.urutan = i + 1; }); aiDemoSimpan(l); return { pesan: 'Urutan prioritas disimpan.' }; }
+      if (p.id && p.hanyaModel) { var x = cari(l, p.id); x.model = CC.str(p.model); aiDemoSimpan(l); return { data: { id: x.id, model: x.model }, pesan: x.penyedia + ' sekarang memakai ' + x.model + '.' }; }
+      var pre = CC.AI_PRESET[p.preset] || {}, rec = { penyedia: CC.str(p.penyedia) || pre.penyedia, model: CC.str(p.model), aktif: p.aktif !== false, jenis: p.jenis === 'gemini' ? 'gemini' : 'openai', endpoint: CC.str(p.endpoint), preset: CC.AI_PRESET[p.preset] ? p.preset : 'lain', batas: CC.str(p.batas) };
+      if (!rec.penyedia || !rec.model) throw CC.galat('VALIDATION', 'Nama penyedia dan model wajib diisi.');
+      if (p.id) { Object.assign(cari(l, p.id), rec); aiDemoSimpan(l); return { data: { id: p.id }, pesan: 'Penyedia AI diperbarui.' }; }
+      rec.id = 'AI-' + CC.dua(l.length + 1).padStart(3, '0'); rec.urutan = l.length + 1; rec.punyaKunci = false; rec.kunci = ''; l.push(rec); aiDemoSimpan(l); return { data: { id: rec.id }, pesan: 'Penyedia AI ditambahkan.' }; }, true);
+    r('ai.hapus', function (p) { var l = aiDemo().filter(function (x) { return x.id !== p.id; }); aiDemoSimpan(l); return { pesan: 'Penyedia dihapus.' }; }, true);
+  })();
 
   /* ---------- Data contoh ---------- */
   var NAMA = ['Budi Santoso', 'Agus Wijaya', 'Siti Rahayu', 'Hendra Pratama', 'Dewi Lestari', 'Ahmad Fauzi', 'Ratna Sari', 'Dimas Saputra', 'Rina Marlina', 'Yohanes Bria', 'Maria Ngongo', 'Fransiskus Kaha', 'Nur Aisyah', 'Rudi Hartono', 'Wayan Sudarma',
@@ -150,7 +185,7 @@ var Demo = (function () {
     }
     DBX.insert('Tagihan', tg); DBX.insert('Pembayaran', by);
     by.forEach(function (b) { if (b.No_Kwitansi) b.Kode_QR = CC.kodeQR(b.No_Kwitansi); });
-    by.filter(function (b) { return b.Status === 'Menunggu'; }).forEach(function (b) { b.Link_Bukti = 'demo://bukti'; b.Metode = 'Transfer'; });
+    by.filter(function (b) { return b.Status === 'Menunggu'; }).forEach(function (b) { b.Link_Bukti = 'demo://bukti-' + b.ID_Bayar; b.Metode = 'Transfer'; });
     berkas.bukti = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="640"><rect width="100%" height="100%" fill="#fff"/><rect y="0" width="100%" height="90" fill="#0F6E6C"/><text x="24" y="55" font-family="sans-serif" font-size="26" fill="#fff">m-Transfer BERHASIL</text><text x="24" y="150" font-family="sans-serif" font-size="18" fill="#333">Ke: Kas Huma Langu Estate</text><text x="24" y="190" font-family="sans-serif" font-size="18" fill="#333">Rek: 1234567890</text><text x="24" y="260" font-family="sans-serif" font-size="34" fill="#0F6E6C">Rp 200.000</text><text x="24" y="320" font-family="sans-serif" font-size="16" fill="#777">(contoh bukti transfer mode demo)</text></svg>');
     /* kas keluar */
     var ks = [], kat = ['Kebersihan', 'Keamanan', 'Sosial', 'Fasilitas', 'Kegiatan'], kep = { Kebersihan: 'Angkut sampah & pembersihan selokan', Keamanan: 'Honor petugas ronda & senter', Sosial: 'Santunan warga sakit', Fasilitas: 'Perbaikan lampu jalan & portal', Kegiatan: 'Konsumsi kerja bakti' };
@@ -193,7 +228,7 @@ var Demo = (function () {
     },
     reset: function () { try { localStorage.removeItem(KUNCI); } catch (e) { } idx = {}; seed(); Sesi.hapus(); location.hash = '#/masuk'; location.reload(); },
     kirim: function (req) {
-      return jeda(80 + Math.random() * 60).then(function () {
+      return jeda(req.action === 'iuran.bacaBukti' ? 1400 : 80 + Math.random() * 60).then(function () {   // bacaBukti: tiru waktu baca AI
         var t0 = performance.now(), res; nq = 0; CC.env = env;
         var bersih = function (p) { p = Object.assign({}, p || {}); delete p._fresh; return p; };
         try {

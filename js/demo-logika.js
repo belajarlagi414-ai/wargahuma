@@ -1,4 +1,4 @@
-/* demo-logika.js — DIBANGUN OTOMATIS oleh tools/build-demo.js dari backend/Aturan.gs, Logika_Auth.gs, Logika_Warga.gs, Logika_Iuran.gs, Logika_Kegiatan.gs, Logika_Blast.gs, Logika_Laporan.gs.
+/* demo-logika.js — DIBANGUN OTOMATIS oleh tools/build-demo.js dari backend/Aturan.gs, Logika_Auth.gs, Logika_Warga.gs, Logika_Iuran.gs, Logika_Kegiatan.gs, Logika_Blast.gs, Logika_Laporan.gs (+ katalog AI.gs).
    Logika yang sama persis dengan server; hanya dimuat saat mode demo. Jangan diedit manual. */
 /* ===== Aturan.gs ===== */
 /* =====================================================================
@@ -10,7 +10,7 @@
  * ===================================================================== */
 var CC = CC || {};
 CC.A = CC.A || {};            // registry aksi: { roles, tulis, publik, fn, pra }
-CC.APP_VERSION = '1.0.0';
+CC.APP_VERSION = '1.1.0';
 
 /* ---------- Peran ---------- */
 CC.PERAN = ['Admin', 'Bendahara', 'Koordinator', 'Warga'];
@@ -30,7 +30,8 @@ CC.SKEMA = {
   Potongan: { key: 'ID_Potongan', kolom: ['ID_Potongan', 'ID_KK', 'ID_Jenis', 'Tipe', 'Nilai', 'Alasan', 'Aktif', 'Dibuat_Oleh', 'Tgl_Dibuat'], angka: ['Nilai'] },
   Tagihan: { key: 'ID_Tagihan', kolom: ['ID_Tagihan', 'ID_KK', 'ID_Jenis', 'Bulan', 'Nama_Tagihan', 'Nominal', 'Potongan', 'Status', 'Jatuh_Tempo', 'Tgl_Terbit', 'Tgl_Lunas', 'ID_Bayar', 'Catatan'],
     teks: ['Bulan', 'Jatuh_Tempo', 'Tgl_Terbit', 'Tgl_Lunas'], angka: ['Nominal', 'Potongan'] },
-  Pembayaran: { key: 'ID_Bayar', kolom: ['ID_Bayar', 'ID_KK', 'Daftar_ID_Tagihan', 'Total', 'Metode', 'Link_Bukti', 'Status', 'Dicatat_Oleh', 'Diverifikasi_Oleh', 'Tanggal', 'Tgl_Verifikasi', 'No_Kwitansi', 'Kode_QR', 'Alasan_Tolak', 'Catatan'],
+  Pembayaran: { key: 'ID_Bayar', kolom: ['ID_Bayar', 'ID_KK', 'Daftar_ID_Tagihan', 'Total', 'Metode', 'Link_Bukti', 'Status', 'Dicatat_Oleh', 'Diverifikasi_Oleh', 'Tanggal', 'Tgl_Verifikasi', 'No_Kwitansi', 'Kode_QR', 'Alasan_Tolak', 'Catatan',
+    'AI_Status', 'AI_Sidik', 'AI_Ref', 'AI_Hasil', 'AI_Catatan'],   // v1.1: hasil baca bukti oleh AI
     teks: ['Tanggal', 'Tgl_Verifikasi'], angka: ['Total'] },
   Kas_Keluar: { key: 'ID', kolom: ['ID', 'Tanggal', 'Kategori', 'Keperluan', 'Nominal', 'Link_Nota', 'Dicatat_Oleh', 'Tgl_Catat'], teks: ['Tanggal'], angka: ['Nominal'] },
   Kegiatan: { key: 'ID_Kegiatan', kolom: ['ID_Kegiatan', 'Judul', 'Kategori', 'Tanggal', 'Jam', 'Jam_Selesai', 'Lokasi', 'Deskripsi', 'Target_Blok', 'Iuran_Khusus', 'Pengingat_H_Minus', 'Link_Dokumentasi', 'Status', 'Dibuat_Oleh'],
@@ -42,14 +43,17 @@ CC.SKEMA = {
     teks: ['No_WA', 'Waktu_Kirim', 'Dikirim_Pada'], angka: ['Percobaan'] },
   Riwayat_Blast: { key: 'ID_Blast', kolom: ['ID_Blast', 'Judul', 'Kategori', 'Isi', 'Target', 'Jumlah_Target', 'Terkirim', 'Gagal', 'Status', 'Jadwal', 'Dikirim_Oleh', 'Tanggal'],
     teks: ['Jadwal', 'Tanggal'], angka: ['Jumlah_Target', 'Terkirim', 'Gagal'] },
-  Pengguna: { key: 'ID_Pengguna', kolom: ['ID_Pengguna', 'Nama', 'No_WA', 'Email', 'Peran', 'Blok_Tanggung_Jawab', 'ID_KK', 'Hash_PIN', 'Salt', 'Aktif', 'Wajib_Ganti_PIN', 'Gagal_Login', 'Kunci_Sampai', 'Login_Terakhir', 'Tgl_Dibuat'],
+  Pengguna: { key: 'ID_Pengguna', kolom: ['ID_Pengguna', 'Nama', 'No_WA', 'Email', 'Peran', 'Blok_Tanggung_Jawab', 'ID_KK', 'Hash_PIN', 'Salt', 'Aktif', 'Wajib_Ganti_PIN', 'Gagal_Login', 'Kunci_Sampai', 'Login_Terakhir', 'Tgl_Dibuat', 'Minta_Reset_PIN'],
     teks: ['No_WA', 'Kunci_Sampai', 'Login_Terakhir'], angka: ['Gagal_Login'] },
   Perubahan_Kontak: { key: 'ID_Ubah', kolom: ['ID_Ubah', 'ID_KK', 'Data_Baru', 'Status', 'Diajukan_Oleh', 'Tgl_Ajuan', 'Diproses_Oleh', 'Tgl_Proses', 'Catatan'] },
   Pengaturan: { key: 'Kunci', kolom: ['Kunci', 'Nilai'] },
+  Pengaturan_AI: { key: 'ID_AI', kolom: ['ID_AI', 'Penyedia', 'Model', 'Urutan_Prioritas', 'Status_Aktif', 'Pemakaian_Hari_Ini', 'Batas_Harian_Catatan', 'Jenis_API', 'Endpoint',
+    'Tanggal_Pemakaian', 'Total_Berhasil', 'Total_Gagal', 'Rata_ms', 'Terakhir_Error', 'Diperbarui'], teks: ['Tanggal_Pemakaian', 'Diperbarui'],
+    angka: ['Urutan_Prioritas', 'Pemakaian_Hari_Ini', 'Total_Berhasil', 'Total_Gagal', 'Rata_ms'] },   // v1.1: penyedia AI (kunci API di Script Properties)
   Log_Audit: { key: null, kolom: ['Waktu', 'Pengguna', 'Aksi', 'Sheet', 'ID_Data', 'Ringkasan'], tambahSaja: true }
 };
 CC.URUTAN_TABEL = ['Warga_KK', 'Anggota_Keluarga', 'Jenis_Iuran', 'Potongan', 'Tagihan', 'Pembayaran', 'Kas_Keluar', 'Kegiatan', 'Kehadiran', 'Foto_Kegiatan',
-  'Template_Pesan', 'Antrean_Blast', 'Riwayat_Blast', 'Pengguna', 'Perubahan_Kontak', 'Pengaturan', 'Log_Audit'];
+  'Template_Pesan', 'Antrean_Blast', 'Riwayat_Blast', 'Pengguna', 'Perubahan_Kontak', 'Pengaturan', 'Pengaturan_AI', 'Log_Audit'];
 
 /* ---------- Setelan bawaan (kelas C: boleh dibaca di sheet Pengaturan) ---------- */
 CC.SETELAN_BAWAAN = {
@@ -80,7 +84,9 @@ CC.SETELAN_BAWAAN = {
   WA_JEDA_MAKS: '8',
   EMAIL_AKTIF: 'Ya',
   KATEGORI_KAS: 'Kebersihan,Keamanan,Sosial,Fasilitas,Kegiatan,Lainnya',
-  KATEGORI_KEGIATAN: 'Kerja Bakti,Rapat,Perayaan,Sosial,Lainnya'
+  KATEGORI_KEGIATAN: 'Kerja Bakti,Rapat,Perayaan,Sosial,Lainnya',
+  AI_BACA_BUKTI: 'Ya',          // v1.1: AI membaca foto bukti transfer yang diunggah
+  AI_LUNAS_OTOMATIS: 'Ya'       // v1.1: bila hasil baca AI cocok semua, tagihan langsung lunas + kwitansi
 };
 CC.SETELAN_PUBLIK = ['NAMA_PERUMAHAN', 'ALAMAT', 'ZONA', 'KONTAK_PENGURUS', 'APP_URL'];   // boleh tampil sebelum login
 
@@ -93,7 +99,8 @@ CC.TEMPLATE_BAWAAN = [
   { ID_Template: 'SYS_TOLAK', Nama: 'Bukti ditolak (otomatis)', Kategori: 'Sistem', Isi: '{sapaan} Bapak/Ibu {nama} ({blok}),\n\nMohon maaf, bukti pembayaran sebesar {total} belum dapat kami verifikasi.\nAlasan: {alasan}\n\nSilakan unggah ulang bukti di WargaHuma: {link}\n— Bendahara {perumahan}' },
   { ID_Template: 'SYS_BUKTI', Nama: 'Bukti masuk ke Bendahara (otomatis)', Kategori: 'Sistem', Isi: 'Bukti transfer baru dari {nama} ({blok}) sebesar {total} menunggu verifikasi.\nBuka WargaHuma: {link}' },
   { ID_Template: 'SYS_KEGIATAN', Nama: 'Pengingat kegiatan (otomatis)', Kategori: 'Sistem', Isi: '{sapaan} Bapak/Ibu {nama},\n\nPengingat kegiatan *{judul}*\n🗓 {tanggal}\n⏰ {jam}\n📍 {lokasi}\n\n{deskripsi}\n— Pengurus {perumahan}' },
-  { ID_Template: 'SYS_PIN', Nama: 'PIN akun baru (otomatis)', Kategori: 'Sistem', Isi: '{sapaan} Bapak/Ibu {nama},\n\nAkun WargaHuma Anda siap.\nNo. WA: {wa}\nPIN awal: *{pin}*\nMasuk di: {link}\n\nSegera ganti PIN setelah masuk dan jangan bagikan PIN kepada siapa pun.' }
+  { ID_Template: 'SYS_PIN', Nama: 'PIN akun baru (otomatis)', Kategori: 'Sistem', Isi: '{sapaan} Bapak/Ibu {nama},\n\nAkun WargaHuma Anda siap.\nNo. WA: {wa}\nPIN awal: *{pin}*\nMasuk di: {link}\n\nSegera ganti PIN setelah masuk dan jangan bagikan PIN kepada siapa pun.' },
+  { ID_Template: 'SYS_LUPA_PIN', Nama: 'Permintaan reset PIN (otomatis)', Kategori: 'Sistem', Isi: '🔑 *Permintaan reset PIN*\n\n{nama} ({keterangan}) dengan No. WA {wa} lupa PIN WargaHuma.\n\nReset di menu Pengaturan → Pengguna & Peran → Reset PIN: {link}\nSetelah direset, PIN kembali ke *{pinawal}* dan wajib diganti saat masuk.' }
 ];
 
 CC.JENIS_BAWAAN = [
@@ -163,6 +170,8 @@ CC.setelan = function () {
   return s;
 };
 CC.daftarBlok = function (s) { return CC.daftar((s || CC.setelan()).DAFTAR_BLOK); };
+/** Kolom ada di sheet? (sheet lama sebelum setupAwal diulang belum punya kolom versi baru) */
+CC.adaKolom = function (t, k) { var db = CC.env.db; try { return !db.kolom || db.kolom(t).indexOf(k) >= 0; } catch (e) { return false; } };
 
 /* ---------- ID berurutan (dihitung dari isi tabel, tahan edit manual) ---------- */
 CC.idBaru = function (tabel, awalan, lebar, jumlah) {
@@ -293,6 +302,8 @@ CC.samaAman = function (a, b) {
   var r = 0; for (var i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
 };
+/** v1.1: akun baru & reset PIN memakai PIN awal ini (tanpa perlu WA). Wajib diganti saat masuk; PIN baru tidak boleh sama. */
+CC.PIN_AWAL = '123456';
 CC.pinLemah = function (pin) {
   return /^(\d)\1{5}$/.test(pin) || ['123456', '654321', '012345', '543210', '123123', '112233', '121212'].indexOf(pin) >= 0;
 };
@@ -342,7 +353,9 @@ CC.aksi('auth.login', null, function (ctx, p) {
     return gagal >= 5 ? { __gagal: { code: 'LOCKED', message: 'PIN salah 5 kali. Akun dikunci 15 menit.' } }
       : { __gagal: { code: 'AUTH_FAILED', message: 'No. WhatsApp atau PIN salah. Sisa percobaan: ' + (5 - gagal) + '.' } };
   }
-  CC.env.db.update('Pengguna', u.ID_Pengguna, { Gagal_Login: 0, Kunci_Sampai: '', Login_Terakhir: CC.waktu(now) });
+  var sukses = { Gagal_Login: 0, Kunci_Sampai: '', Login_Terakhir: CC.waktu(now) };
+  if (CC.str(u.Minta_Reset_PIN)) sukses.Minta_Reset_PIN = '';           // ternyata ingat PIN: permintaan reset selesai
+  CC.env.db.update('Pengguna', u.ID_Pengguna, sukses);
   CC.audit({ u: { nama: u.Nama, peran: u.Peran }, now: now }, 'LOGIN', 'Pengguna', u.ID_Pengguna, '');
   var me = CC.userDariBaris(u);
   return { token: CC.buatToken(me, now), me: me };
@@ -389,6 +402,25 @@ CC.aksi('auth.info', null, function () {
   o.versi = CC.APP_VERSION;
   return o;
 }, { publik: true });
+/* ---------- Lupa PIN (v1.1): beri tahu Admin lewat WA. Jawaban selalu sama agar tidak membocorkan nomor terdaftar. ---------- */
+CC.aksi('auth.lupaPin', null, function (ctx, p) {
+  var wa = CC.normWA(p.wa), s = CC.setelan(), now = ctx.now.getTime();
+  if (!CC.waValid(wa)) throw CC.galat('VALIDATION', 'Isi No. WhatsApp yang benar.', { wa: 'Isi No. WhatsApp yang benar' });
+  var balas = { pesan: 'Permintaan terkirim ke Admin. Setelah PIN direset, Admin akan memberi tahu Anda PIN awal untuk masuk.', kontak: s.KONTAK_PENGURUS || '' };
+  var log = {}; try { log = JSON.parse(CC.env.prop('LUPA_PIN_LOG', '{}')) || {}; } catch (e) { log = {}; }
+  Object.keys(log).forEach(function (k) { if (now - log[k] > 3600000) delete log[k]; });
+  if ((log[wa] && now - log[wa] < 10 * 60000) || Object.keys(log).length >= 30) return balas;   // anti-spam: 1×/10 menit per nomor, maks. 30/jam
+  log[wa] = now; CC.env.setProp('LUPA_PIN_LOG', JSON.stringify(log));
+  var u = CC.env.db.all('Pengguna').filter(function (r) { return r.No_WA === wa; })[0];
+  if (!u || !CC.ya(u.Aktif)) { CC.audit(ctx, 'LUPA_PIN', 'Pengguna', '', 'nomor tidak terdaftar / nonaktif'); return balas; }
+  if (CC.adaKolom('Pengguna', 'Minta_Reset_PIN')) CC.env.db.update('Pengguna', u.ID_Pengguna, { Minta_Reset_PIN: CC.waktu(ctx.now) });
+  var kk = u.ID_KK ? CC.env.db.get('Warga_KK', u.ID_KK) : null;
+  var ket = u.Peran + (kk ? ' · ' + CC.labelRumah(kk) : u.Peran === 'Koordinator' && u.Blok_Tanggung_Jawab ? ' · Blok ' + u.Blok_Tanggung_Jawab : '');
+  var link = s.APP_URL ? s.APP_URL.replace(/\/+$/, '') + '/#/pengaturan?tab=pengguna' : '';
+  var n = CC.pesanPengurus(ctx, 'Admin', 'SYS_LUPA_PIN', { nama: u.Nama, keterangan: ket, wa: '+' + u.No_WA, link: link, pinawal: CC.PIN_AWAL }, 'Permintaan reset PIN');
+  CC.audit(ctx, 'LUPA_PIN', 'Pengguna', u.ID_Pengguna, u.Nama + ' · ' + n + ' pesan ke Admin');
+  return balas;
+}, { tulis: true, publik: true });
 CC.aksi('sistem.ping', null, function () { return { pesan: 'WargaHuma aktif', versi: CC.APP_VERSION }; }, { publik: true });
 
 /* ---------- Boot: satu panggilan untuk seluruh kerangka aplikasi ---------- */
@@ -401,6 +433,7 @@ CC.badge = function (ctx) {
     var peta = CC.petaKK();
     b.persetujuan = CC.env.db.all('Perubahan_Kontak').filter(function (r) { return r.Status === 'Menunggu' && CC.bolehKK(u, peta[r.ID_KK]); }).length;
   }
+  if (u.peran === 'Admin') b.resetPin = CC.env.db.all('Pengguna').filter(function (r) { return CC.str(r.Minta_Reset_PIN) !== ''; }).length;
   if (u.peran === 'Warga') b.tagihan = CC.env.db.all('Tagihan').filter(function (r) { return r.ID_KK === u.kk && r.Status === 'Belum'; }).length;
   b.agenda = CC.env.db.all('Kegiatan').filter(function (r) { return r.Status !== 'Batal' && r.Tanggal >= hariIni && r.Tanggal <= tiga; }).length;
   return b;
@@ -428,7 +461,7 @@ CC.barisPengguna = function (r, peta) {
   var kk = peta[r.ID_KK];
   return { ID_Pengguna: r.ID_Pengguna, Nama: r.Nama, No_WA: r.No_WA, Email: r.Email, Peran: r.Peran, Blok_Tanggung_Jawab: r.Blok_Tanggung_Jawab, ID_KK: r.ID_KK,
     rumah: kk ? CC.labelRumah(kk) : '', Aktif: CC.ya(r.Aktif), punyaPin: !!r.Hash_PIN, wajibGanti: CC.ya(r.Wajib_Ganti_PIN), Login_Terakhir: r.Login_Terakhir,
-    terkunci: !!(CC.keDate(r.Kunci_Sampai) && CC.keDate(r.Kunci_Sampai) > CC.env.now()) };
+    terkunci: !!(CC.keDate(r.Kunci_Sampai) && CC.keDate(r.Kunci_Sampai) > CC.env.now()), mintaReset: CC.str(r.Minta_Reset_PIN) };
 };
 CC.aksi('pengguna.list', ['Admin'], function () {
   var peta = CC.petaKK();
@@ -462,7 +495,7 @@ CC.aksi('pengguna.simpan', ['Admin'], function (ctx, p) {
     if (lama.Peran !== row.Peran || lama.Blok_Tanggung_Jawab !== row.Blok_Tanggung_Jawab || lama.Aktif !== row.Aktif || lama.No_WA !== row.No_WA || lama.ID_KK !== row.ID_KK) CC.cabutSesi(id, ctx.now);
     CC.audit(ctx, 'UBAH_PENGGUNA', 'Pengguna', id, CC.kolomBerubah(lama, row));
   } else {
-    id = CC.idBaru('Pengguna', 'US-', 3); pin = CC.pinBaru(); var salt = CC.env.uuid();
+    id = CC.idBaru('Pengguna', 'US-', 3); pin = CC.PIN_AWAL; var salt = CC.env.uuid();
     row.ID_Pengguna = id; row.Salt = salt; row.Hash_PIN = CC.env.hashPin(pin, salt); row.Wajib_Ganti_PIN = 'Ya'; row.Gagal_Login = 0; row.Kunci_Sampai = ''; row.Login_Terakhir = ''; row.Tgl_Dibuat = CC.waktu(ctx.now);
     CC.env.db.insert('Pengguna', [row]);
     CC.audit(ctx, 'TAMBAH_PENGGUNA', 'Pengguna', id, row.Nama + ' · ' + row.Peran);
@@ -472,8 +505,9 @@ CC.aksi('pengguna.simpan', ['Admin'], function (ctx, p) {
 }, { tulis: true });
 CC.aksi('pengguna.resetPin', ['Admin'], function (ctx, p) {
   var r = CC.env.db.get('Pengguna', p.id); if (!r) throw CC.galat('NOT_FOUND', 'Pengguna tidak ditemukan.');
-  var pin = CC.pinBaru(), salt = CC.env.uuid();
-  CC.env.db.update('Pengguna', r.ID_Pengguna, { Salt: salt, Hash_PIN: CC.env.hashPin(pin, salt), Wajib_Ganti_PIN: 'Ya', Gagal_Login: 0, Kunci_Sampai: '' });
+  var pin = CC.PIN_AWAL, salt = CC.env.uuid(), patch = { Salt: salt, Hash_PIN: CC.env.hashPin(pin, salt), Wajib_Ganti_PIN: 'Ya', Gagal_Login: 0, Kunci_Sampai: '' };
+  if (CC.adaKolom('Pengguna', 'Minta_Reset_PIN')) patch.Minta_Reset_PIN = '';
+  CC.env.db.update('Pengguna', r.ID_Pengguna, patch);
   CC.cabutSesi(r.ID_Pengguna, ctx.now);
   CC.audit(ctx, 'RESET_PIN', 'Pengguna', r.ID_Pengguna, r.Nama);
   if (p.kirimWA) CC.kirimPin(ctx, r, pin);
@@ -496,7 +530,7 @@ CC.aksi('pengguna.buatMassal', ['Admin'], function (ctx, p) {
   var ids = CC.idBaru('Pengguna', 'US-', 3, calon.length);
   calon.forEach(function (k, i) {
     if (punya[k.No_WA]) return; punya[k.No_WA] = 1;
-    var pin = CC.pinBaru(), salt = CC.env.uuid();
+    var pin = CC.PIN_AWAL, salt = CC.env.uuid();
     var row = { ID_Pengguna: ids[i], Nama: k.Nama_Kepala, No_WA: k.No_WA, Email: k.Email || '', Peran: 'Warga', Blok_Tanggung_Jawab: '', ID_KK: k.ID_KK, Salt: salt, Hash_PIN: CC.env.hashPin(pin, salt),
       Aktif: 'Ya', Wajib_Ganti_PIN: 'Ya', Gagal_Login: 0, Kunci_Sampai: '', Login_Terakhir: '', Tgl_Dibuat: CC.waktu(ctx.now) };
     baris.push(row); hasil.push({ nama: k.Nama_Kepala, rumah: CC.labelRumah(k), wa: k.No_WA, pin: pin });
@@ -1006,7 +1040,7 @@ CC.aksi('iuran.kirimBukti', ['Warga', 'Admin', 'Bendahara'], function (ctx, p, b
   tagihan.forEach(function (t) { CC.env.db.update('Tagihan', t.ID_Tagihan, { Status: 'Menunggu Verifikasi', ID_Bayar: id }); });
   if (CC.ya(CC.setelan().NOTIF_BENDAHARA)) CC.pesanPengurus(ctx, 'Bendahara', 'SYS_BUKTI', { nama: kk.Nama_Kepala, blok: CC.labelRumah(kk), total: CC.rp(dibayar) }, 'Bukti transfer baru');
   CC.audit(ctx, 'KIRIM_BUKTI', 'Pembayaran', id, kk.ID_KK + ' · ' + CC.rp(dibayar) + ' · ' + tagihan.length + ' tagihan');
-  return { id: id, total: dibayar, selisih: dibayar - total };
+  return { id: id, total: dibayar, selisih: dibayar - total, ai: CC.aiBuktiAktif() };   // ai: klien lanjut memanggil iuran.bacaBukti
 }, { tulis: true, pra: function (ctx, p) {
   if (!p.bukti) throw CC.galat('VALIDATION', 'Unggah foto bukti transfer.', { bukti: 'Wajib diunggah' });
   return CC.env.simpanBerkas(p.bukti, 'BUKTI', 'BY_' + CC.tgl(ctx.now) + '_' + (ctx.u.kk || p.id_kk));
@@ -1016,8 +1050,10 @@ CC.ringkasBayar = function (b, kk, peta, jenis) {
   var ids = CC.daftar(b.Daftar_ID_Tagihan), items = ids.map(function (id) { var t = peta[id] || {}; return { id: id, nama: t.Nama_Tagihan || (jenis[t.ID_Jenis] || {}).Nama || id, bulan: t.Bulan || '', jumlah: CC.netto(t) }; });
   return { ID_Bayar: b.ID_Bayar, ID_KK: b.ID_KK, nama: kk ? kk.Nama_Kepala : b.ID_KK, Blok: kk ? kk.Blok : '', rumah: CC.labelRumah(kk), Total: CC.num(b.Total), tagihan: items,
     totalTagihan: items.reduce(function (a, x) { return a + x.jumlah; }, 0), Metode: b.Metode, adaBukti: !!b.Link_Bukti, Status: b.Status, Tanggal: b.Tanggal, Tgl_Verifikasi: b.Tgl_Verifikasi,
-    No_Kwitansi: b.No_Kwitansi, Dicatat_Oleh: b.Dicatat_Oleh, Diverifikasi_Oleh: b.Diverifikasi_Oleh, Alasan_Tolak: b.Alasan_Tolak, Catatan: b.Catatan };
+    No_Kwitansi: b.No_Kwitansi, Dicatat_Oleh: b.Dicatat_Oleh, Diverifikasi_Oleh: b.Diverifikasi_Oleh, Alasan_Tolak: b.Alasan_Tolak, Catatan: b.Catatan,
+    aiStatus: CC.str(b.AI_Status), aiCatatan: CC.str(b.AI_Catatan), aiHasil: CC.jsonAman(b.AI_Hasil) };
 };
+CC.jsonAman = function (v) { try { return v ? JSON.parse(v) : null; } catch (e) { return null; } };
 CC.petaTagihan = function () { var m = {}; CC.env.db.all('Tagihan').forEach(function (t) { m[t.ID_Tagihan] = t; }); return m; };
 CC.aksi('iuran.antrean', CC.KELOLA_IURAN, function () {
   var kk = CC.petaKK(), peta = CC.petaTagihan(), jenis = CC.petaJenis();
@@ -1060,6 +1096,127 @@ CC.aksi('iuran.verifikasi', CC.KELOLA_IURAN, function (ctx, p) {
   CC.audit(ctx, 'VERIFIKASI_TOLAK', 'Pembayaran', b.ID_Bayar, b.ID_KK + ' · ' + alasan);
   return { id: b.ID_Bayar };
 }, { tulis: true });
+
+/* ---------- v1.1: Baca bukti transfer dengan AI → lunas otomatis bila semua pemeriksaan cocok ----------
+ * Alur: warga unggah bukti (iuran.kirimBukti) → klien memanggil iuran.bacaBukti → foto dibaca AI DI LUAR kunci (pra)
+ * → hasil dicocokkan dengan tagihan, tanggal, dan rekening perumahan → cocok semua = Lunas + kwitansi (sama seperti
+ * persetujuan Bendahara), selain itu tetap "Menunggu" dengan catatan AI untuk Bendahara. Pemicu 5 menit membaca bukti
+ * yang terlewat. Nominal tagihan TIDAK dikirim ke AI agar AI tidak "menyesuaikan" bacaannya. */
+CC.AI_MAKS_HARI = 7;                  // tanggal transfer paling lama 7 hari sebelum bukti diunggah
+CC.AI_YAKIN_MIN = 0.75;               // keyakinan minimal yang dilaporkan AI
+CC.AI_KATA_UMUM = ['bank', 'bca', 'bri', 'bni', 'btn', 'bsi', 'mandiri', 'cimb', 'niaga', 'permata', 'danamon', 'syariah', 'atas', 'nama', 'rekening', 'rek', 'tbk', 'persero', 'kcp'];
+CC.promptBukti = function (now) {
+  return 'Anda memeriksa foto bukti pembayaran (transfer bank, m-banking, ATM, e-wallet, atau QRIS) untuk iuran perumahan.\n' +
+    'Baca HANYA yang tertulis di gambar. Jangan menebak atau mengarang angka.\n' +
+    'Hari ini ' + CC.tgl(now) + '. Bila tahun tidak tertulis, pakai tahun ini.\n' +
+    'Balas HANYA JSON dengan bentuk persis:\n' +
+    '{"jenis":"bukti_transfer","status":"berhasil","nominal":0,"tanggal":"YYYY-MM-DD","jam":"HH:MM","bank_pengirim":"","nama_pengirim":"","bank_tujuan":"","rekening_tujuan":"","nama_penerima":"","no_referensi":"","berita":"","keyakinan":0,"catatan":""}\n' +
+    'Aturan: jenis = "bukti_transfer" atau "bukan_bukti". status = "berhasil", "gagal", "diproses", atau "tidak_jelas". ' +
+    'nominal = jumlah uang yang ditransfer dalam rupiah, angka bulat tanpa titik atau koma, tanpa biaya admin. ' +
+    'tanggal = tanggal transaksi format YYYY-MM-DD. rekening_tujuan = nomor rekening/akun tujuan persis seperti terlihat (boleh sebagian tersamar). ' +
+    'Kosongkan isian yang tidak terlihat. keyakinan = angka 0 sampai 1, seberapa yakin seluruh pembacaan benar. ' +
+    'Isi catatan bila gambar buram, terpotong, atau tampak diedit.';
+};
+CC.angkaRp = function (v) {
+  if (typeof v === 'number') return isFinite(v) ? Math.round(v) : 0;
+  var t = String(v || '').replace(/rp/ig, '').trim().replace(/[.,]\d{2}$/, '');   // buang sen ",00"
+  var n = Number(t.replace(/\D/g, ''));
+  return isFinite(n) ? n : 0;
+};
+CC.kataPenting = function (t) {
+  return CC.str(t).toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(function (w) { return w.length >= 3 && CC.AI_KATA_UMUM.indexOf(w) < 0 && !/^\d+$/.test(w); });
+};
+/** Tujuan transfer harus ke rekening perumahan (Pengaturan → Profil → Info rekening): 4 digit akhir, atau nama penerima. */
+CC.cocokTujuan = function (h, rekening) {
+  var rek = CC.str(rekening);
+  if (!rek) return { ok: false, pesan: 'Info rekening perumahan belum diisi di Pengaturan, tujuan transfer tidak bisa dicocokkan' };
+  var nomor = (rek.match(/\d[\d\s.-]{4,}\d/g) || []).map(function (x) { return x.replace(/\D/g, ''); }).filter(function (x) { return x.length >= 6; });
+  var r = String(h.rekening_tujuan || '').replace(/\D/g, '');
+  if (r.length >= 4 && nomor.length) {
+    var akhir = r.slice(-4);
+    return nomor.some(function (n) { return n.slice(-4) === akhir; }) ? { ok: true, pesan: 'rekening tujuan …' + akhir + ' cocok' }
+      : { ok: false, pesan: 'Rekening tujuan …' + akhir + ' bukan rekening perumahan' };
+  }
+  var penerima = CC.kataPenting(h.nama_penerima), dasar = CC.kataPenting(rek);
+  if (penerima.length) {
+    var sama = penerima.filter(function (w) { return dasar.indexOf(w) >= 0; });
+    return sama.length >= Math.ceil(penerima.length / 2) ? { ok: true, pesan: 'penerima "' + CC.str(h.nama_penerima) + '" cocok' }
+      : { ok: false, pesan: 'Penerima "' + CC.str(h.nama_penerima) + '" bukan rekening perumahan' };
+  }
+  return { ok: false, pesan: 'Rekening atau nama penerima tidak terbaca' };
+};
+/** Pemeriksaan murni hasil baca AI. Semua harus lolos agar lunas otomatis. */
+CC.nilaiBuktiAI = function (b, tagihan, h, s, lain, sidik, ref) {
+  var alasan = [], ok = [], total = tagihan.reduce(function (a, t) { return a + CC.netto(t); }, 0), klaim = CC.num(b.Total), nominal = CC.angkaRp(h.nominal);
+  if (!tagihan.length) alasan.push('Data tagihan pada bukti ini berubah');
+  if (!/bukti/i.test(CC.str(h.jenis)) || /bukan/i.test(CC.str(h.jenis))) alasan.push('Gambar tidak dikenali sebagai bukti transfer');
+  if (!/^(berhasil|sukses|success|successful|berhasil dikirim)$/i.test(CC.str(h.status))) alasan.push('Status transaksi tidak terbaca "berhasil"' + (CC.str(h.status) ? ' (' + CC.str(h.status) + ')' : ''));
+  if (!nominal) alasan.push('Nominal tidak terbaca');
+  else if (tagihan.length && nominal < total) alasan.push('Nominal ' + CC.rp(nominal) + ' kurang dari total tagihan ' + CC.rp(total));
+  else if (nominal < klaim) alasan.push('Nominal ' + CC.rp(nominal) + ' kurang dari jumlah yang diisi warga ' + CC.rp(klaim));
+  else ok.push('nominal ' + CC.rp(nominal) + (nominal > Math.max(total, klaim) ? ' (lebih ' + CC.rp(nominal - Math.max(total, klaim)) + ')' : ' cocok'));
+  var tgl = CC.str(h.tanggal), kirim = String(b.Tanggal).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl) || !CC.keDate(tgl)) alasan.push('Tanggal transfer tidak terbaca');
+  else if (tgl > CC.tambahHari(kirim, 1)) alasan.push('Tanggal transfer ' + CC.tglPendek(tgl) + ' sesudah bukti diunggah');
+  else if (tgl < CC.tambahHari(kirim, -CC.AI_MAKS_HARI)) alasan.push('Tanggal transfer ' + CC.tglPendek(tgl) + ' lebih dari ' + CC.AI_MAKS_HARI + ' hari sebelum bukti diunggah');
+  else ok.push('tanggal ' + CC.tglPendek(tgl));
+  var tuj = CC.cocokTujuan(h, s.REKENING); (tuj.ok ? ok : alasan).push(tuj.pesan);
+  var yakin = Number(h.keyakinan); if (!(yakin >= 0)) yakin = 0; if (yakin > 1 && yakin <= 100) yakin = yakin / 100;
+  if (yakin < CC.AI_YAKIN_MIN) alasan.push('Keyakinan AI rendah (' + Math.round(yakin * 100) + '%)');
+  if (/edit|rekayasa|palsu|manipul|terpotong|buram|blur|crop/i.test(CC.str(h.catatan))) alasan.push('Catatan AI: ' + CC.str(h.catatan).slice(0, 120));
+  (lain || []).forEach(function (x) {
+    if (sidik && x.AI_Sidik === sidik) alasan.push('Foto bukti yang sama sudah dipakai di ' + x.ID_Bayar);
+    else if (ref && ref.length >= 6 && CC.str(x.AI_Ref) === ref) alasan.push('No. referensi ' + ref + ' sudah dipakai di ' + x.ID_Bayar);
+  });
+  return { cocok: !alasan.length, alasan: alasan, ok: ok, nominal: nominal, yakin: yakin };
+};
+CC.aiBuktiAktif = function () { return CC.ya(CC.setelan().AI_BACA_BUKTI) && CC.adaKolom('Pembayaran', 'AI_Status') && !!(CC.env.aiSiap && CC.env.aiSiap()); };
+/** Bagian lambat, dijalankan DI LUAR kunci: ambil foto bukti lalu minta AI membacanya (failover antarpenyedia di CC.env.ai). */
+CC.bacaBuktiPra = function (ctx, p) {
+  var b = CC.env.db.get('Pembayaran', CC.str(p.id)), pengurus = ctx.u.peran === 'Admin' || ctx.u.peran === 'Bendahara';
+  if (!b || !(pengurus || ctx.u.kk === b.ID_KK)) throw CC.galat('NOT_FOUND', 'Bukti tidak ditemukan.');
+  if (b.Status !== 'Menunggu') return { lewat: 'Bukti ini sudah diproses.' };
+  if (!b.Link_Bukti) return { lewat: 'Pembayaran ini tidak memiliki foto bukti.' };
+  if (CC.str(b.AI_Status) && !(pengurus && p.ulang)) return { lewat: 'Bukti ini sudah dibaca AI.' };
+  if (!CC.ya(CC.setelan().AI_BACA_BUKTI)) return { lewat: 'Baca bukti dengan AI dimatikan di Pengaturan → Penyedia AI.' };
+  if (!CC.adaKolom('Pembayaran', 'AI_Status')) return { lewat: 'Kolom AI belum ada. Jalankan setupAwal sekali lagi di Apps Script.' };
+  if (!(CC.env.aiSiap && CC.env.aiSiap())) return { lewat: 'Belum ada penyedia AI aktif dengan kunci API. Atur di Pengaturan → Penyedia AI.' };
+  var m = String(CC.env.bacaBerkas(b.Link_Bukti) || '').match(/^data:([\w\/+.-]+);base64,(.+)$/);
+  if (!m) return { galat: 'Foto bukti tidak terbaca.' };
+  var sidik = CC.env.hmac(m[2], 'BUKTI_SECRET').slice(0, 24);            // sidik jari foto: deteksi foto yang dipakai ulang
+  try {
+    var r = CC.env.ai(CC.promptBukti(ctx.now), { gambar: m[2], mime: m[1], json: true,
+      simulasi: { nominal: CC.num(b.Total), rekening: CC.setelan().REKENING, tanggal: String(b.Tanggal).slice(0, 10) } });   // simulasi: hanya dipakai mode demo
+    return { hasil: r.data || {}, penyedia: r.penyedia, model: r.model, ms: r.ms, sidik: sidik };
+  } catch (e) { return { galat: e.message, sidik: sidik }; }
+};
+CC.aksi('iuran.bacaBukti', ['Warga', 'Admin', 'Bendahara'], function (ctx, p, baca) {
+  if (baca.lewat) return { status: 'dilewati', pesan: baca.lewat };
+  var b = CC.env.db.get('Pembayaran', CC.str(p.id));
+  if (!b || b.Status !== 'Menunggu') return { status: 'dilewati', pesan: 'Bukti ini sudah diproses.' };
+  if (baca.galat) {
+    CC.env.db.update('Pembayaran', b.ID_Bayar, { AI_Status: 'Gagal', AI_Sidik: baca.sidik || '', AI_Catatan: ('AI gagal membaca: ' + baca.galat).slice(0, 300) });
+    CC.audit(ctx, 'AI_BACA_GAGAL', 'Pembayaran', b.ID_Bayar, baca.galat);
+    return { status: 'gagal', pesan: 'AI belum bisa membaca bukti ini. Bendahara akan memeriksa manual.' };
+  }
+  var tagihan = CC.daftar(b.Daftar_ID_Tagihan).map(function (id) { return CC.env.db.get('Tagihan', id); });
+  if (tagihan.some(function (t) { return !t || t.Status !== 'Menunggu Verifikasi' || t.ID_Bayar !== b.ID_Bayar; })) tagihan = [];
+  var h = baca.hasil || {}, ref = CC.str(h.no_referensi).replace(/\s/g, '').toUpperCase(), s = CC.setelan();
+  var lain = CC.env.db.all('Pembayaran').filter(function (x) { return x.ID_Bayar !== b.ID_Bayar && x.Status !== 'Ditolak'; });
+  var n = CC.nilaiBuktiAI(b, tagihan, h, s, lain, baca.sidik, ref);
+  var ai = { nominal: n.nominal, tanggal: CC.str(h.tanggal), jam: CC.str(h.jam), bank: CC.str(h.bank_pengirim), pengirim: CC.str(h.nama_pengirim), tujuan: CC.str(h.bank_tujuan),
+    rek: CC.str(h.rekening_tujuan), penerima: CC.str(h.nama_penerima), ref: ref, yakin: Math.round(n.yakin * 100) / 100, penyedia: baca.penyedia, model: baca.model, ms: baca.ms };
+  var catatan = (n.cocok ? n.ok : n.alasan).join(' · ').slice(0, 500);
+  CC.env.db.update('Pembayaran', b.ID_Bayar, { AI_Status: n.cocok ? 'Cocok' : 'Perlu dicek', AI_Sidik: baca.sidik || '', AI_Ref: ref, AI_Hasil: JSON.stringify(ai), AI_Catatan: catatan });
+  if (n.cocok && CC.ya(s.AI_LUNAS_OTOMATIS)) {
+    var no = CC.lunaskan(ctx, b, tagihan, 'AI · ' + baca.penyedia);
+    CC.audit(ctx, 'VERIFIKASI_AI', 'Pembayaran', b.ID_Bayar, b.ID_KK + ' · ' + CC.rp(b.Total) + ' · ' + no + ' · ' + baca.penyedia + ' ' + baca.model);
+    return { status: 'lunas', kwitansi: no, pesan: 'Bukti terbaca dan cocok. Tagihan lunas, kwitansi ' + no + ' terbit.', ai: ai, catatan: n.ok };
+  }
+  CC.audit(ctx, 'AI_BACA_BUKTI', 'Pembayaran', b.ID_Bayar, (n.cocok ? 'Cocok' : 'Perlu dicek') + ' · ' + catatan.slice(0, 200));
+  return { status: n.cocok ? 'cocok' : 'perlu_cek', pesan: n.cocok ? 'Bukti terbaca dan cocok. Menunggu persetujuan Bendahara.' : 'Bukti diterima. Bendahara akan memeriksa: ' + n.alasan[0] + '.',
+    ai: ai, alasan: n.alasan, catatan: n.ok };
+}, { tulis: true, pra: function (ctx, p) { return CC.bacaBuktiPra(ctx, p); } });
 
 /* ---------- Kwitansi ---------- */
 CC.dataKwitansi = function (b, samar) {
@@ -1651,3 +1808,48 @@ CC.aksi('data.bersihkanCache', ['Admin'], function (ctx) {
 });
 CC.aksi('migrasi.pindai', ['Admin'], function (ctx, p) { return CC.env.migrasi(p, true); });
 CC.aksi('migrasi.impor', ['Admin'], function (ctx, p) { var r = CC.env.migrasi(p, false); CC.audit(ctx, 'MIGRASI_IMPOR', p.tabel || '', '', JSON.stringify(r.ringkas || {}).slice(0, 300)); return r; });
+
+/* ===== AI.gs (katalog penyedia saja) ===== */
+var AI_PRESET = {
+  gemini: {
+    penyedia: 'Google Gemini', jenis: 'gemini', endpoint: 'https://generativelanguage.googleapis.com/v1beta',
+    kunciUrl: 'https://aistudio.google.com/apikey', batas: 'Paket gratis AI Studio: cek kuota harian di aistudio.google.com',
+    model: [
+      { id: 'gemini-flash-latest', ket: 'Flash terbaru (alias, ikut diperbarui Google)', gambar: true },
+      { id: 'gemini-flash-lite-latest', ket: 'Flash-Lite terbaru (alias) — paling hemat & cepat', gambar: true },
+      { id: 'gemini-3.7-flash', ket: 'Gemini 3.7 Flash (versi tetap)', gambar: true },
+      { id: 'gemini-3.5-flash', ket: 'Gemini 3.5 Flash (versi tetap)', gambar: true },
+      { id: 'gemini-3.5-flash-lite', ket: 'Gemini 3.5 Flash-Lite (versi tetap)', gambar: true }
+    ]
+  },
+  groq: {
+    penyedia: 'Groq', jenis: 'openai', endpoint: 'https://api.groq.com/openai/v1',
+    kunciUrl: 'https://console.groq.com/keys', batas: 'Cek batas per menit/hari di console.groq.com',
+    model: [
+      { id: 'qwen/qwen3.8-27b', ket: 'Qwen 3.8 27B — teks + gambar (preview)', gambar: true },
+      { id: 'openai/gpt-oss-120b', ket: 'GPT-OSS 120B — teks saja', gambar: false },
+      { id: 'openai/gpt-oss-20b', ket: 'GPT-OSS 20B — teks saja, cepat', gambar: false }
+    ]
+  },
+  openrouter: {
+    penyedia: 'OpenRouter', jenis: 'openai', endpoint: 'https://openrouter.ai/api/v1',
+    kunciUrl: 'https://openrouter.ai/settings/keys', batas: 'Model gratis (:free) dibatasi per hari; cek openrouter.ai/models',
+    model: [
+      { id: 'openrouter/free', ket: 'Router model gratis — teks + gambar', gambar: true, gratis: true },
+      { id: 'openrouter/auto', ket: 'Router otomatis (berbayar)', gambar: true, gratis: false },
+      { id: 'google/gemini-2.5-flash', ket: 'Gemini 2.5 Flash via OpenRouter (berbayar)', gambar: true, gratis: false }
+    ]
+  },
+  mistral: {
+    penyedia: 'Mistral', jenis: 'openai', endpoint: 'https://api.mistral.ai/v1',
+    kunciUrl: 'https://console.mistral.ai/api-keys', batas: 'Cek batas paket di console.mistral.ai',
+    model: [
+      { id: 'mistral-small-latest', ket: 'Mistral Small terbaru — teks + gambar, hemat', gambar: true },
+      { id: 'mistral-medium-latest', ket: 'Mistral Medium terbaru — teks + gambar', gambar: true },
+      { id: 'mistral-large-latest', ket: 'Mistral Large terbaru — teks + gambar', gambar: true },
+      { id: 'ministral-14b-latest', ket: 'Ministral 14B — teks + gambar, ringan', gambar: true }
+    ]
+  }
+};
+var AI_URUTAN_PRESET = ['gemini', 'groq', 'openrouter', 'mistral'];
+CC.AI_PRESET = AI_PRESET; CC.AI_URUTAN_PRESET = AI_URUTAN_PRESET;

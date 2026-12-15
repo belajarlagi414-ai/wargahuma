@@ -8,7 +8,7 @@ var Alat = {
   _skrip: {},
   muatSkrip: function (src) {
     if (!this._skrip[src]) this._skrip[src] = new Promise(function (ok, gagal) {
-      var s = document.createElement('script'); s.src = src + '?v=' + (CFG.VERSI || '1'); s.onload = ok; s.onerror = function () { delete Alat._skrip[src]; gagal(new Error('Gagal memuat ' + src + '. Periksa koneksi.')); };
+      var s = document.createElement('script'); s.src = src + '?v=' + (window.VERSI_FRONT || CFG.VERSI || '1'); s.onload = ok; s.onerror = function () { delete Alat._skrip[src]; gagal(new Error('Gagal memuat ' + src + '. Periksa koneksi.')); };
       document.head.appendChild(s);
     });
     return this._skrip[src];

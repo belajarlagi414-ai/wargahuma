@@ -50,7 +50,7 @@ var App = {
         : '<div class="isian" data-f="wa"><label for="inWA">Nomor WhatsApp</label><div class="wa-in"><span>+62</span><input id="inWA" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="812 3456 7890" value="' + esc((ambilLokal('wh_wa') || '').replace(/^62/, '')) + '"></div></div>' +
           '<div class="isian" data-f="pin"><label>PIN 6 digit</label><div class="pin" data-pin>' + [0, 1, 2, 3, 4, 5].map(function (i) { return '<input type="password" inputmode="numeric" maxlength="1" aria-label="Digit PIN ' + (i + 1) + '" autocomplete="' + (i ? 'off' : 'one-time-code') + '">'; }).join('') + '</div></div>') +
       '<button class="btn utama blok" style="min-height:52px;margin-top:8px" id="tombolMasuk">Masuk ' + ik('arrow-right') + '</button></form>' +
-      '<div style="text-align:center;margin-top:18px;display:grid;gap:10px">' + (darurat ? '<a href="#/masuk">Kembali ke masuk dengan No. WA</a>' : '<button class="tautan" data-lupa>Lupa PIN? Hubungi pengurus</button>') +
+      '<div style="text-align:center;margin-top:18px;display:grid;gap:10px">' + (darurat ? '<a href="#/masuk">Kembali ke masuk dengan No. WA</a>' : '<button class="tautan" data-lupa>Lupa PIN?</button>') +
       (demo ? '<button class="tautan" data-keluardemo>Keluar dari mode demo</button>' : '<button class="tautan" data-demo>' + ik('sparkles', 'k') + ' Coba mode demo</button>') + '</div>' +
       (demo ? '<div class="demo-akun"><div class="label-k" style="margin-top:14px">Akun demo (PIN 123456)</div>' + [['Admin (Pak Kaling)', '081200000001'], ['Bendahara', '081200000002'], ['Koordinator Blok A–B', '081200000003'], ['Warga (Budi Santoso)', '081300000101']].map(function (x) { return '<button class="btn kecil" data-akun="' + x[1] + '">' + ik('user', 'k') + esc(x[0]) + '</button>'; }).join('') + '</div>' : '') +
       '</div><div class="kartu ilustrasi-kartu">' + UI.ilustrasiRumah() + '<p class="redup" style="text-align:center;max-width:36ch">Data warga, iuran, kegiatan, dan pengumuman WA dalam satu tempat — langsung dari browser HP.</p></div></div></div>';
@@ -75,9 +75,22 @@ var App = {
         UI.galatForm(form, darurat ? { sandi: er.message } : { pin: er.message }); pins.forEach(function (x) { x.value = ''; }); if (pins[0]) pins[0].focus();
       });
     });
-    var lupa = $('[data-lupa]', el); if (lupa) lupa.addEventListener('click', function () {
-      var k = info.KONTAK_PENGURUS;
-      UI.modal({ judul: 'Lupa PIN', kelas: 'sempit', isi: '<p style="margin-top:0">PIN hanya bisa direset oleh Admin (Kepala Lingkungan). PIN baru akan dikirim ke WhatsApp Anda.</p>' + (k ? '<a class="btn utama blok" target="_blank" rel="noopener" href="https://wa.me/' + esc(k) + '?text=' + encodeURIComponent('Halo, saya lupa PIN WargaHuma. Mohon bantuan reset PIN untuk No. WA saya.') + '">' + ik('message-square-text') + ' Chat pengurus</a>' : '<p class="redup">Silakan hubungi pengurus lingkungan Anda.</p>') });
+    var lupa = $('[data-lupa]', el); if (lupa) lupa.addEventListener('click', function () {      // v1.1: permintaan reset → Admin lewat WA
+      var waNow = F.normWA($('#inWA').value || '') || '';
+      var m = UI.modal({ judul: 'Lupa PIN', kelas: 'sempit', isi: '<form class="form" novalidate><p style="margin-top:0">PIN hanya bisa direset oleh Admin (Kepala Lingkungan). Kirim permintaan di bawah; Admin menerima pemberitahuan lewat WhatsApp.</p>' +
+        '<div class="isian" data-f="wa"><label for="inWALupa">Nomor WhatsApp akun Anda</label><div class="wa-in"><span>+62</span><input id="inWALupa" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="812 3456 7890" value="' + esc(waNow.replace(/^62/, '')) + '"></div></div></form>',
+        kaki: '<button class="btn" data-aksi="__tutup">Batal</button><button class="btn utama" data-aksi="kirim">' + ik('send', 'k') + ' Kirim ke Admin</button>' });
+      var f = $('form', m.el);
+      f.addEventListener('submit', function (e) { e.preventDefault(); $('[data-aksi=kirim]', m.el).click(); });
+      m.on('kirim', function (b) {
+        var wa = F.normWA($('#inWALupa', m.el).value);
+        if (!/^62\d{8,13}$/.test(wa)) { UI.galatForm(f, { wa: 'Isi No. WhatsApp yang benar' }); return; }
+        UI.sibuk(b, API.panggil('auth.lupaPin', { wa: wa })).then(function (r) {
+          var k = r.kontak || info.KONTAK_PENGURUS;
+          $('.modal-b', m.el).innerHTML = '<div class="ai-baca ok" role="status"><span class="ai-ikon">' + ik('circle-check', 'xl') + '</span><h3>Permintaan terkirim</h3><p class="redup">' + esc(r.pesan) + '</p></div>';
+          $('.modal-k', m.el).innerHTML = (k ? '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/' + esc(k) + '?text=' + encodeURIComponent('Halo Admin, saya lupa PIN WargaHuma. Mohon reset PIN untuk No. WA ' + wa + '. Terima kasih.') + '">' + ik('message-square-text', 'k') + ' Chat Admin</a>' : '') + '<button class="btn utama" data-aksi="__tutup">Selesai</button>';
+        }, function (er) { UI.galat(er, f); });
+      });
     });
     var bd = $('[data-demo]', el); if (bd) bd.addEventListener('click', function () { location.hash = '#/demo'; App.aktifkanDemo().then(function () { App.tampilMasuk(); }, UI.galat); });
     var kd = $('[data-keluardemo]', el); if (kd) kd.addEventListener('click', App.keluarDemo);
